@@ -1,0 +1,25 @@
+# Linux nativo con GPU NVIDIA: RViz en la GPU, sin montajes de WSLg.
+# Requisitos: driver NVIDIA, nvidia-container-toolkit (`sudo nvidia-ctk runtime configure --runtime=docker`
+# y reiniciar Docker) y `xhost +local:docker` una vez por sesión.
+services:
+  ros:
+    volumes: !override
+      - ./ros_workspace:/ws
+      - ..:/repo
+      - /tmp/.X11-unix:/tmp/.X11-unix   # servidor X del host
+    devices: !reset []
+    environment: !override
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all          # "graphics" hace falta para OpenGL
+      - __NV_PRIME_RENDER_OFFLOAD=1             # portátiles híbridos: renderiza en la NVIDIA
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+      - PYTHONPATH=/repo/robot:/repo
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor · Domino UR3e</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfd; --pre: #f5f5f7;
+    --fill: rgba(116,116,128,.12); --fill-hover: rgba(116,116,128,.20);
+    --fg: #1d1d1f; --muted: #6e6e73; --hair: rgba(60,60,67,.14);
+    --blue: #0066cc; --ok: #248a3d; --warn: #c93400; --err: #d70015; --stop: #ff3b30;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000; --pre: #1c1c1e;
+      --fill: rgba(118,118,128,.24); --fill-hover: rgba(118,118,128,.36);
+      --fg: #f5f5f7; --muted: #98989f; --hair: rgba(84,84,88,.65);
+      --blue: #2997ff; --ok: #30d158; --warn: #ff9f0a; --err: #ff6961; --stop: #ff453a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); overflow: hidden;
+         font: 15px/1.47 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+         -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+
+  /* Una sola vista: cabecera y tres columnas que llenan la ventana */
+  main { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 22px 32px 26px; gap: 18px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex: none; }
+  h1 { font: 600 21px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+       letter-spacing: -0.02em; margin: 0; }
+  h1 small { font-size: 21px; font-weight: 400; color: var(--muted); margin-left: 8px; letter-spacing: -0.02em; }
+  h2 { font: 600 13px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; color: var(--muted);
+       letter-spacing: 0; margin: 0 0 14px; }
+  #clock { color: var(--muted); font-size: 13px; margin-right: 14px; }
+
+  #banner { display: none; flex: none; padding: 10px 0; border-top: 1px solid var(--err); border-bottom: 1px solid var(--err);
+            font-weight: 500; color: var(--err); }
+
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(230px, 280px) minmax(0, 1fr) minmax(250px, 330px); gap: 0; }
+  .col { min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 4px 28px 0; overflow-y: auto; overscroll-behavior: contain; }
+  .col:first-child { padding-left: 0; }
+  .col:last-child { padding-right: 0; }
+  .col + .col { border-left: 1px solid var(--hair); }
+  .block { flex: none; }
+  .block + .block { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--hair); }
+  .block.grow { flex: 1; min-height: 120px; display: flex; flex-direction: column; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+  .pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.err { color: var(--err); }
+  .pill.info, .pill.off { color: var(--muted); }
+  #connection::before, #signal::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  #status { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  #status .big { font: 600 clamp(44px, 9vh, 72px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+                 letter-spacing: -0.045em; }
+  #counters { color: var(--muted); font-size: 13px; }
+  .facts { display: flex; flex-direction: column; gap: clamp(10px, 2.4vh, 22px); }
+  .fact b { display: block; font: 500 clamp(24px, 4.4vh, 32px)/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+            letter-spacing: -0.035em; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .fact span { color: var(--muted); font-size: 13px; }
+  #gestureTime { display: block; min-height: 1.4em; }
+
+  .bar { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex: none; margin-bottom: 8px; }
+  .bar h2 { margin: 0; }
+  .bar label { color: var(--muted); font-size: 13px; }
+  select { font: inherit; font-size: 13px; margin-left: 2px; padding: 2px 16px 2px 4px; border: 0; background: transparent no-repeat right 2px center;
+           background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2386868b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+           color: var(--blue); appearance: none; -webkit-appearance: none; cursor: pointer; }
+  select:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+
+  #center { padding-top: 4px; overflow: hidden; }
+  #log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  #report { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .row { display: grid; grid-template-columns: 64px 54px 84px 1fr; gap: 10px; padding: 11px 0;
+         border-top: 1px solid var(--hair); align-items: baseline; }
+  .row:first-child { border-top: 0; }
+  .row .t, .row .n { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .x { overflow-wrap: anywhere; }
+  .row .pill { font-size: 12px; font-weight: 600; }
+  .empty { padding: 12px 0; color: var(--muted); }
+
+  #buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  button { font: 300 clamp(22px, 3.6vh, 30px)/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+           letter-spacing: -0.02em; aspect-ratio: 1; padding: 0; border-radius: 50%; cursor: pointer; border: 0;
+           background: var(--fill); color: var(--fg); transition: transform .12s ease, background-color .12s ease, opacity .12s ease; }
+  button:hover:not(:disabled) { background: var(--fill-hover); }
+  button:active:not(:disabled) { transform: scale(.94); }
+  button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  button:disabled { opacity: .3; cursor: not-allowed; }
+  #stop { grid-column: 1 / -1; aspect-ratio: auto; height: 46px; margin-top: 6px; border-radius: 980px;
+          background: var(--stop); color: #fff; font-size: 17px; font-weight: 600; letter-spacing: 0; }
+  #stop:hover:not(:disabled) { background: var(--stop); filter: brightness(.92); }
+  #note { margin-top: 12px; color: var(--muted); font-size: 13px; min-height: 2.9em; }
+  #note.err { color: var(--err); font-weight: 500; }
+  .estop-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  pre { margin: 10px 0 0; padding: 14px; background: var(--pre); border-radius: 12px; overflow-x: auto;
+        font: 12px/1.5 ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; letter-spacing: 0; }
+  details summary { cursor: pointer; color: var(--blue); margin-top: 10px; font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+  /* Ventanas bajas: márgenes compactos */
+  @media (max-height: 700px) {
+    main { padding-top: 14px; padding-bottom: 16px; gap: 12px; }
+    .block + .block { margin-top: 16px; padding-top: 14px; }
+    #buttons { gap: 8px; } #stop { height: 40px; }
+    #note { margin-top: 8px; }
+  }
+  /* Estrechas o móvil: una columna y la página se desplaza */
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    main { height: auto; min-height: 100dvh; padding: 24px 20px 40px; }
+    .cols { display: flex; flex-direction: column; gap: 32px; }
+    .col, .col:first-child, .col:last-child { padding: 0; overflow: visible; }
+    .col + .col { border-left: 0; border-top: 1px solid var(--hair); padding-top: 28px; }
+    #center { overflow: visible; }
+    #log { flex: none; height: 320px; }
+    #report { flex: none; max-height: 240px; }
+    .block.grow { flex: none; }
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    #buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 360px; }
+  }
+  @media (max-width: 560px) {
+    .facts { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 56px 52px 1fr; } .row .n { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Monitor<small>Domino UR3e</small></h1>
+    <span><span id="clock"></span><span id="connection" class="pill off">connecting…</span></span>
+  </header>
+
+  <div id="banner" role="alert"></div>
+
+  <div class="cols">
+    <section class="col" aria-label="Status">
+      <div class="block">
+        <h2>Status</h2>
+        <div id="status">
+          <span id="robot" class="big">—</span>
+          <span id="signal" class="pill off">no signal</span>
+          <span id="counters"></span>
+        </div>
+      </div>
+      <div class="block">
+        <div class="facts">
+          <div class="fact"><span>Last gesture</span><b id="gesture">—</b><span id="gestureTime"></span></div>
+          <div class="fact"><span>Last number requested</span><b id="number">—</b></div>
+          <div class="fact"><span>Tiles placed</span><b id="tiles">0</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="col" id="center" aria-label="Event log">
+      <div class="bar">
+        <h2>Event log</h2>
+        <label>Show
+          <select id="filter">
+            <option value="ALL">all</option>
+            <option value="WARN">WARN and ERROR</option>
+            <option value="ERROR">ERROR only</option>
+          </select>
+        </label>
+      </div>
+      <div id="log" aria-live="polite"></div>
+    </section>
+
+    <section class="col" aria-label="Manual input and vision answer">
+      <div class="block" aria-label="Manual input">
+        <h2>Manual input</h2>
+        <div id="buttons">
+          <button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button>
+          <button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button>
+          <button id="stop" data-v="STOP">STOP</button>
+        </div>
+        <div id="note"></div>
+        <div class="estop-note">STOP only notifies the controller. It does not replace the emergency stop button.</div>
+      </div>
+      <div class="block grow" aria-label="Last vision answer">
+        <h2>Last vision answer</h2>
+        <div id="report"><span class="empty">None received yet.</span></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const POLL_MS = 700;
+let lastState = null, failures = 0, sending = false;
+
+function pill(el, text, cls) { el.textContent = text; el.className = "pill " + cls; }
+
+let logFilter = null, logLastId = 0;
+
+function passes(e, filter) { return filter === "ALL" || (filter === "WARN" ? e.level !== "INFO" : e.level === "ERROR"); }
+
+function makeRow(e) {
+  const r = document.createElement("div"); r.className = "row " + e.level; r.dataset.id = e.id;
+  const t = document.createElement("span"); t.className = "t"; t.textContent = e.time;
+  const l = document.createElement("span"); l.className = "pill " + (e.level === "ERROR" ? "err" : e.level === "WARN" ? "warn" : "info"); l.textContent = e.level;
+  const n = document.createElement("span"); n.className = "n"; n.textContent = e.node;
+  const x = document.createElement("span"); x.className = "x"; x.textContent = e.text;
+  r.append(t, l, n, x); return r;
+}
+
+// Solo se agregan arriba los avisos nuevos: el scroll y la lectura no saltan
+function drawLog(events) {
+  const filter = $("filter").value, box = $("log");
+  const serverLast = events.length ? events[events.length - 1].id : 0;
+  const visible = events.filter(e => passes(e, filter));
+  if (filter !== logFilter || serverLast < logLastId) {   // primer dibujo, otro filtro o monitor reiniciado
+    logFilter = filter; logLastId = serverLast; box.textContent = "";
+    if (!visible.length) { const d = document.createElement("div"); d.className = "empty"; d.textContent = "No events."; box.appendChild(d); return; }
+    for (const e of visible.slice().reverse()) box.appendChild(makeRow(e));
+    return;
+  }
+  const fresh = visible.filter(e => e.id > logLastId);
+  logLastId = serverLast;
+  if (!fresh.length) return;
+  const empty = box.querySelector(".empty"); if (empty) empty.remove();
+  const heightBefore = box.scrollHeight, top = box.scrollTop;
+  for (const e of fresh) box.insertBefore(makeRow(e), box.firstChild);
+  if (top > 0) box.scrollTop = top + (box.scrollHeight - heightBefore);
+  while (box.children.length > 200) box.lastChild.remove();
+}
+
+let reportKey = null, jsonOpen = false;
+
+function drawReport(r) {
+  const key = r ? r.time + "|" + r.raw.length + "|" + r.number : "";
+  if (key === reportKey) return;   // sin cambios: el JSON abierto sigue abierto
+  reportKey = key;
+  const box = $("report"); box.textContent = "";
+  if (!r) { const s = document.createElement("span"); s.className = "empty"; s.textContent = "None received yet."; box.appendChild(s); return; }
+  const line = document.createElement("div");
+  if (!r.valid) {
+    pill(line.appendChild(document.createElement("span")), "unreadable answer", "err");
+    line.append(" " + (r.error || ""));
+  } else if (r.message) {
+    pill(line.appendChild(document.createElement("span")), "no move", r.message.level === "ERROR" ? "err" : "warn");
+    line.append(` Number ${r.number}: ${r.message.text}`);
+  } else {
+    pill(line.appendChild(document.createElement("span")), "move", "ok");
+    const tile = r.tile ? r.tile.join("|") : "?";
+    const pose = p => p ? `(${p.x_mm}, ${p.y_mm}) mm, ${p.yaw_deg}°` : "—";
+    line.append(` Number ${r.number} · picks ${tile} at ${pose(r.pick)} · places it ${r.side ?? "?"} at ${pose(r.place)}`);
+  }
+  const time = document.createElement("div"); time.style.cssText = "color:var(--muted);font-size:12px;margin-top:4px";
+  time.textContent = "Received at " + r.time + (r.aruco_error_mm != null ? ` · ArUco error ${r.aruco_error_mm} mm` : "");
+  const det = document.createElement("details"); const sm = document.createElement("summary"); sm.textContent = "Full JSON";
+  det.open = jsonOpen; det.addEventListener("toggle", () => { jsonOpen = det.open; });
+  const pre = document.createElement("pre"); pre.textContent = r.raw; det.append(sm, pre);
+  box.append(line, time, det);
+}
+
+function draw(s) {
+  lastState = s;
+  $("clock").textContent = "updated " + new Date().toLocaleTimeString();
+  pill($("connection"), s.ros_connected ? "rosbridge connected" : "rosbridge disconnected", s.ros_connected ? "ok" : "err");
+
+  const st = s.robot.state;
+  $("robot").textContent = s.robot.has_signal ? st : (st ? st + " (stale)" : "—");
+  if (!s.robot.has_signal) pill($("signal"), st ? "controller lost" : "waiting for the controller", st ? "err" : "off");
+  else pill($("signal"), st === "READY" ? "ready for a number" : "busy", st === "READY" ? "ok" : "warn");
+
+  const nW = s.events.filter(e => e.level === "WARN").length, nE = s.events.filter(e => e.level === "ERROR").length;
+  $("counters").textContent = `${nE} error(s) · ${nW} warning(s) in the log`;
+
+  $("gesture").textContent = s.last_gesture ? s.last_gesture.value : "—";
+  $("gestureTime").textContent = s.last_gesture ? "at " + s.last_gesture.time : "";
+  $("number").textContent = s.last_number ?? "—";
+  $("tiles").textContent = s.tiles_placed;
+
+  drawLog(s.events);
+  drawReport(s.report);
+  updateButtons();
+}
+
+// Números solo con el controlador en READY (o sin señal, para probar). STOP siempre
+function updateButtons() {
+  const s = lastState;
+  const busy = s && s.robot.has_signal && s.robot.state !== "READY";
+  const down = failures >= 3 || (s && !s.ros_connected);
+  document.querySelectorAll("#buttons button").forEach(b => {
+    b.disabled = down || (b.dataset.v !== "STOP" && (busy || sending));
+  });
+  if (!$("note").classList.contains("err")) {
+    $("note").textContent = down ? "Cannot send: no connection." :
+      busy ? "The robot is busy: numbers are ignored until it is READY again. STOP is still sent." :
+      (s && !s.robot.has_signal ? "The controller gives no signal: what you send may have no effect." : "");
+  }
+}
+
+async function send(value) {
+  sending = true; updateButtons();
+  const note = $("note"); note.className = "";
+  try {
+    const r = await fetch("/api/command", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value }) });
+    const d = await r.json();
+    if (!d.ok) { note.className = "err"; note.textContent = d.error || "Could not send"; }
+    else note.textContent = `Sent: ${d.value}`;
+  } catch { note.className = "err"; note.textContent = "Could not reach the monitor."; }
+  finally { sending = false; setTimeout(() => { if (note.className === "err") note.className = ""; }, 4000); updateButtons(); refresh(); }
+}
+
+async function refresh() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    failures = 0; $("banner").style.display = "none";
+    draw(await r.json());
+  } catch {
+    failures++;
+    if (failures >= 3) {
+      $("banner").style.display = "block";
+      $("banner").textContent = "Lost the connection to the monitor. The data below may be out of date.";
+      pill($("connection"), "monitor not responding", "err"); updateButtons();
+    }
+  }
+}
+
+document.querySelectorAll("#buttons button").forEach(b => b.addEventListener("click", () => send(b.dataset.v)));
+$("filter").addEventListener("change", () => lastState && drawLog(lastState.events));
+refresh(); setInterval(refresh, POLL_MS);
+// Safari pausa los temporizadores de una ventana oculta
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+window.addEventListener("focus", refresh);
+</script>
+</body>
+</html>

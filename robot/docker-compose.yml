@@ -1,0 +1,46 @@
+# Contenedor único: driver UR + MoveIt + RViz (ventana de Windows por WSLg) + rosbridge. Ajustes en .env.
+
+name: domino-robot-system
+
+services:
+  ros:
+    build: .
+    image: domino-robot-system-ros
+    shm_size: 2gb
+    ports:
+      - 50059-50062:50059-50062   # puertos del driver UR para el robot 206
+      - 9090:9090                 # rosbridge: nodos fuera del contenedor (roslibpy)
+    volumes:
+      - ./ros_workspace:/ws
+      - ..:/repo   # repo completo: robot/ y contract/
+      # WSLg: RViz como ventana de Windows
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /mnt/wslg:/mnt/wslg
+      # GPU de WSL para RViz (Mesa d3d12)
+      - /usr/lib/wsl:/usr/lib/wsl
+    devices:
+      - /dev/dxg   # si el contenedor no arranca, quitar esta línea y la de /usr/lib/wsl
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
+      - XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir
+      - LD_LIBRARY_PATH=/usr/lib/wsl/lib
+      - GALLIUM_DRIVER=d3d12
+      - PYTHONPATH=/repo/robot:/repo
+    working_dir: /repo/robot
+    stop_signal: SIGINT   # cierre limpio de los nodos ROS
+    # MODE=sim: hardware simulado; MODE=robot: robot real (exige HOST_IP).
+    # reverse_ip: dentro de Docker el driver anunciaría la IP del contenedor, inalcanzable para el robot.
+    # La primera vez compila ros_workspace. rosbridge corre en segundo plano (/tmp/rosbridge.log).
+    command:
+      - bash
+      - -c
+      - >-
+        case "${MODE:-sim}" in sim|robot) ;; *) echo "ERROR: MODE must be sim or robot (.env)"; exit 1 ;; esac &&
+        { [ "${MODE:-sim}" = sim ] || [ -n "${HOST_IP:-}" ] || { echo "ERROR: MODE=robot needs HOST_IP in .env"; exit 1; }; } &&
+        cd /ws &&
+        { [ -f install/setup.bash ] || colcon build --symlink-install; } &&
+        source install/setup.bash &&
+        { ros2 launch rosbridge_server rosbridge_websocket_launch.xml > /tmp/rosbridge.log 2>&1 & } &&
+        exec ros2 launch launcher_robots_lab_robotica ${MODE:-sim}_${ROBOT_ID:?Missing ROBOT_ID in .env (206)}.launch.py
+        reverse_ip:=${HOST_IP:-0.0.0.0} script_command_port:=50059 launch_rviz:=${RVIZ:-true}

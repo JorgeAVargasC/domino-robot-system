@@ -1,0 +1,16 @@
+# LF en el repo y en disco para todo texto (Docker/bash fallan con CRLF)
+* text=auto eol=lf
+
+# Scripts de Windows necesitan CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binarios: sin conversión ni diff
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.pdf binary
+*.stl binary
+*.dae binary

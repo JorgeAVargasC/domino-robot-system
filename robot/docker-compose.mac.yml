@@ -1,0 +1,10 @@
+# macOS: sin montajes de WSLg/GPU (solo existen en Windows + WSL). Usar con RVIZ=false
+services:
+  ros:
+    volumes: !override
+      - ./ros_workspace:/ws
+      - ..:/repo
+    devices: !reset []
+    environment: !override
+      - LD_LIBRARY_PATH=
+      - PYTHONPATH=/repo/robot:/repo

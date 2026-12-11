@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Configuración local y secretos
+.env
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ROS 2 (se compila dentro del contenedor)
+robot/ros_workspace/build/
+robot/ros_workspace/install/
+robot/ros_workspace/log/
+*.log
+
+# Salidas de visión (fotos de prueba, imágenes de depuración)
+tile-vision/output/
