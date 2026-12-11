@@ -52,5 +52,6 @@ WARP_PX_PER_MM = 3.0                     # resolución de la vista cenital
 # --- Pinza RG2: cuánto puede abrir sin tocar a las vecinas ---
 GRIPPER_OPEN_MM = 100.0          # máximo de la RG2
 FINGER_PAD_MM = (10.0, 25.0)     # huella de una punta: (en la dirección de cierre, transversal). Estimada
+OPEN_MARGIN_MM = 10.0           # apertura = ficha + esto a cada lado; más abierto solo mueve los dedos de más
 GRIP_MARGIN_MM = 2.0             # espacio libre extra alrededor de la ficha y de cada punta
 CLEARANCE_PX_PER_MM = 1.5        # resolución de la vista para buscar vecinas

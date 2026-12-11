@@ -52,7 +52,7 @@ class Clearance:
             across_dir = axis if kind == "across" else side
             half_open = min(self._free(bright, center, closing, across_dir, half_tile, +1),
                             self._free(bright, center, closing, across_dir, half_tile, -1))
-            opening = min(config.GRIPPER_OPEN_MM, 2 * half_open)
+            opening = min(config.GRIPPER_OPEN_MM, 2 * half_open, 2 * (half_tile + config.OPEN_MARGIN_MM))
             if opening >= 2 * (half_tile + config.GRIP_MARGIN_MM):
                 found.append(Grasp(kind, float(round(opening, 1))))
         return found

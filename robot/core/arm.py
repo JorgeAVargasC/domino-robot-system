@@ -108,10 +108,21 @@ class Arm(Node):
     def can_reach(self, position: tuple[float, float, float],
                   orientation: tuple[float, float, float, float], link: str = TOOL_LINK,
                   seed: list[float] | None = None) -> bool:
-        """IK sin colisiones, sin mover. KDL solo encuentra soluciones cerca de `seed`."""
+        """IK sin colisiones, sin mover."""
         if not self._ik_client.wait_for_service(timeout_sec=2.0):
             self.get_logger().warning("compute_ik not available: reachability not checked")
             return True
+        return self.ik(position, orientation, link, seed) is not None
+
+    def ik(self, position: tuple[float, float, float],
+           orientation: tuple[float, float, float, float], link: str = TOOL_LINK,
+           seed: list[float] | None = None) -> list[float] | None:
+        """Articulaciones (orden ARM_JOINTS) sin colisiones para esa pose, o None.
+
+        KDL devuelve la solución más cercana a `seed` que encuentra.
+        """
+        if not self._ik_client.wait_for_service(timeout_sec=2.0):
+            return None
         target = PoseStamped(pose=_pose(position, orientation))
         target.header.frame_id = WORLD_FRAME
         request = GetPositionIK.Request()
@@ -127,8 +138,10 @@ class Arm(Node):
         for _ in range(IK_ATTEMPTS):  # KDL reinicia al azar: otro intento puede salir
             response = self._wait(self._ik_client.call_async(request))
             if response.error_code.val == MoveItErrorCodes.SUCCESS:
-                return True
-        return False
+                state = response.solution.joint_state
+                positions = dict(zip(state.name, state.position))
+                return [positions[j] for j in ARM_JOINTS]
+        return None
 
     def _plan_and_execute(self, constraints: Constraints) -> bool:
         goal = MoveGroup.Goal()

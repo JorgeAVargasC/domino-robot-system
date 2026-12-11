@@ -31,14 +31,42 @@ def wrist_angles(pick_yaw: float, place_yaw: float | None,
     """(psi al recoger, psi al colocar).
 
     across: dedos en los lados largos (psi = yaw + 90°); along: en los extremos (psi = yaw).
-    La pinza es simétrica: psi se lleva a [-90°, 90°) para no girar la muñeca de más.
     Al colocar la muñeca gira lo mismo que debe girar la ficha, por el camino corto.
+    La pinza es simétrica: psi + 180° es el mismo agarre (lo elige choose_wrist).
     """
     psi = pick_yaw + (math.pi / 2 if grasp == "across" else 0.0) + poses.YAW_OFFSET_RAD
     psi = (psi + math.pi / 2) % math.pi - math.pi / 2
     if place_yaw is None:
         return psi, None
     return psi, psi + wrap(place_yaw - pick_yaw)
+
+
+def _joint_travel(configs: list[list[float]]) -> float:
+    return sum(sum(abs(b - a) for a, b in zip(q0, q1)) for q0, q1 in zip(configs, configs[1:]))
+
+
+def plan_joints(arm, targets: list[tuple[float, float, float, float]]) -> list[list[float]] | None:
+    """Articulaciones para cada (x, y, z, psi), encadenando la semilla desde DOMINO_BASE.
+
+    La pinza es simétrica: prueba psi y psi + 180° (mismo agarre) y se queda con la opción
+    que menos mueve el brazo. None si ninguna llega a todas las poses.
+    """
+    best = None
+    for flip in (0.0, math.pi):
+        configs = [poses.DOMINO_BASE_JOINTS]
+        for x, y, z, psi in targets:
+            q = arm.ik((x, y, z), tool_down_quaternion(psi + flip), seed=configs[-1])
+            if q is None:
+                break
+            configs.append(q)
+        else:
+            cost = _joint_travel(configs)
+            if best is None or cost < best[0]:
+                best = (cost, configs[1:], flip)
+    if best is None:
+        return None
+    arm.get_logger().info(f"Wrist flip {math.degrees(best[2]):.0f} deg, joint travel {best[0]:.2f} rad")
+    return best[1]
 
 
 def pick_and_place(robot: Robot, pick: dict, place: dict | None,
@@ -62,41 +90,41 @@ def pick_and_place(robot: Robot, pick: dict, place: dict | None,
     open_mm = float(pick.get("open_mm", OPEN_MM))
     release_mm = float(place.get("release_mm", OPEN_MM)) if place else OPEN_MM
     psi_pick, psi_place = wrist_angles(pick["yaw"], place["yaw"] if place else None, grasp)
-    q_pick = tool_down_quaternion(psi_pick)
     above_pick = (pick["x"], pick["y"], grasp_z + poses.APPROACH_HEIGHT_M)
     at_pick = (pick["x"], pick["y"], grasp_z)
-
-    # Todo alcanzable antes de mover: nunca agarrar una ficha y quedarse sin poder dejarla
-    checks = [("pick", above_pick, q_pick), ("pick", at_pick, q_pick)]
+    targets = [(*above_pick, psi_pick), (*at_pick, psi_pick)]
     if place is not None:
-        q_place = tool_down_quaternion(psi_place)
         above_place = (place["x"], place["y"], grasp_z + poses.APPROACH_HEIGHT_M)
         at_place = (place["x"], place["y"], grasp_z + poses.PLACE_EXTRA_Z_M)
-        checks += [("place", above_place, q_place), ("place", at_place, q_place)]
-    for name, position, q in checks:
-        if not arm.can_reach(position, q, seed=poses.DOMINO_BASE_JOINTS):
-            status("ERROR", f"Out of reach at {name}: ({position[0]:.3f}, {position[1]:.3f}, "
-                            f"{position[2]:.3f}) m (MoveIt finds no configuration)")
-            return False
+        targets += [(*above_place, psi_place), (*at_place, psi_place)]
+
+    # Todas las poses antes de mover (nunca agarrar y quedarse sin poder dejarla); se mueve a
+    # estas articulaciones para que MoveIt no elija otra rama de la muñeca
+    joints = plan_joints(arm, targets)
+    if joints is None:
+        where = f"pick ({pick['x']:.3f}, {pick['y']:.3f})"
+        if place is not None:
+            where += f" or place ({place['x']:.3f}, {place['y']:.3f})"
+        status("ERROR", f"Out of reach at {where} m (MoveIt finds no configuration)")
+        return False
 
     steps = [
         ("domino base", lambda: arm.move_joints(poses.DOMINO_BASE_JOINTS)),
         (f"open gripper to {open_mm:.0f} mm ({grasp})", gripper_to(open_mm)),
-        (f"above tile {above_pick}", lambda: arm.move_pose(above_pick, q_pick)),
-        (f"descend to {at_pick}", lambda: arm.move_pose(at_pick, q_pick)),
+        (f"above tile {above_pick}", lambda: arm.move_joints(joints[0])),
+        (f"descend to {at_pick}", lambda: arm.move_joints(joints[1])),
         ("close gripper", gripper_to(CLOSE_MM)),
-        (f"lift to {above_pick}", lambda: arm.move_pose(above_pick, q_pick)),
+        (f"lift to {above_pick}", lambda: arm.move_joints(joints[0])),
     ]
     log.info(f"Pick at {pick}, wrist {math.degrees(psi_pick):.1f} deg")
     if place is not None:
         steps += [
-            (f"above place {above_place}", lambda: arm.move_pose(above_place, q_place)),
-            (f"descend to {at_place}", lambda: arm.move_pose(at_place, q_place)),
+            (f"above place {above_place}", lambda: arm.move_joints(joints[2])),
+            (f"descend to {at_place}", lambda: arm.move_joints(joints[3])),
             (f"open gripper to {release_mm:.0f} mm (release)", gripper_to(release_mm)),
-            (f"lift to {above_place}", lambda: arm.move_pose(above_place, q_place)),
+            (f"lift to {above_place}", lambda: arm.move_joints(joints[2])),
         ]
-        log.info(f"Place at {place}, wrist {math.degrees(psi_place):.1f} deg "
-                 f"(turn {math.degrees(psi_place - psi_pick):.1f} deg)")
+        log.info(f"Place at {place}, wrist turn {math.degrees(psi_place - psi_pick):.1f} deg")
     steps.append(("domino base", lambda: arm.move_joints(poses.DOMINO_BASE_JOINTS)))
 
     for name, step in steps:
