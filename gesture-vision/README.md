@@ -4,11 +4,12 @@ Nodo de visión de gestos. Lo desarrolla el otro equipo; aquí está lo que el r
 
 ## Qué publicar
 
-**Topic:** `/gesture/command` · **Tipo:** `std_msgs/String` · **Valores:** `"0"`-`"6"` o `"STOP"`
+**Topic:** `/gesture/command` · **Tipo:** `std_msgs/String` · **Valores:** `"0"`-`"6"`
 
 - **Un mensaje por gesto confirmado** (estable ~1 s), nunca por frame.
 - **Para repetir un número**, la mano sale de cuadro o cambia de gesto antes.
-- **Con el robot en `BUSY`** los números se ignoran. `STOP` siempre se atiende.
+- **Con el robot en `BUSY`** los números se ignoran.
+- **No publicar `"STOP"`**: solo lo envía el monitor (botón de la web).
 - **No publicar en `/domino/request`**: el controlador es quien pide la foto a visión.
 
 ## Avisos para el monitor
@@ -23,7 +24,6 @@ Nodo de visión de gestos. Lo desarrolla el otro equipo; aquí está lo que el r
 |---|---|---|
 | `INFO` | `Node ready` | Al arrancar, con la cámara abierta |
 | `INFO` | `Gesture confirmed: 4` | Justo después de publicar `"4"` |
-| `INFO` | `Gesture confirmed: STOP` | Justo después de publicar `"STOP"` |
 | `WARN` | `Gesture not recognized` | Mano en cuadro sin gesto válido. **Máximo uno cada 3 s** |
 | `WARN` | `Robot busy: gesture 4 ignored` | Opcional: con `/robot/state` = `BUSY` |
 | `ERROR` | `Gesture camera not available` | No abre o deja de dar imagen |

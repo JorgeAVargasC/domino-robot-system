@@ -14,7 +14,7 @@ El robot es el único que mueve el brazo y el único que habla con visión. Gest
 
 ## `/gesture/command`
 
-`"0"` a `"6"` o `"STOP"`. Con el robot en `BUSY` los números se ignoran; `STOP` siempre se atiende (termina el movimiento actual y vuelve a home).
+`"0"` a `"6"` (gesture-vision y monitor) o `"STOP"` (solo monitor). Con el robot en `BUSY` los números se ignoran; `STOP` siempre se atiende (termina el movimiento actual y vuelve a home).
 
 ## `/domino/request`
 
