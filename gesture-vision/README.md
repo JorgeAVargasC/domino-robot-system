@@ -40,7 +40,15 @@ python3 -m venv gesture-vision/.venv
 ```
 
 ```bash
-gesture-vision/.venv/bin/python -m pip install -r gesture-vision/requirements.txt
+source gesture-vision/.venv/bin/activate
+```
+
+```bash
+pip install -r gesture-vision/requirements.txt
+```
+
+```bash
+deactivate
 ```
 
 ```python

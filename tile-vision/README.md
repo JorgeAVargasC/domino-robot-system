@@ -33,7 +33,15 @@ python3 -m venv tile-vision/.venv
 ```
 
 ```bash
-tile-vision/.venv/bin/python -m pip install -r tile-vision/requirements.txt
+source tile-vision/.venv/bin/activate
+```
+
+```bash
+pip install -r tile-vision/requirements.txt
+```
+
+```bash
+deactivate
 ```
 
 Con una foto, sin cámara ni ROS (`--debug` guarda las vistas con las lecturas):

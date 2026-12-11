@@ -38,7 +38,15 @@ Todo se corre en Linux. En Windows, desde WSL.
    ```
 
    ```bash
-   tile-vision/.venv/bin/python -m pip install -r tile-vision/requirements.txt
+   source tile-vision/.venv/bin/activate
+   ```
+
+   ```bash
+   pip install -r tile-vision/requirements.txt
+   ```
+
+   ```bash
+   deactivate
    ```
 
    ```bash
@@ -46,7 +54,15 @@ Todo se corre en Linux. En Windows, desde WSL.
    ```
 
    ```bash
-   monitor/.venv/bin/python -m pip install -r monitor/requirements.txt
+   source monitor/.venv/bin/activate
+   ```
+
+   ```bash
+   pip install -r monitor/requirements.txt
+   ```
+
+   ```bash
+   deactivate
    ```
 
    `gesture-vision/` sigue el mismo patrón ([`gesture-vision/README.md`](gesture-vision/README.md)). En VS Code, *Python: Select Interpreter* elige el venv del nodo en el que estés trabajando.
