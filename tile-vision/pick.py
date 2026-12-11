@@ -16,18 +16,6 @@ import geometry
 import gripper
 import tiles
 
-BOUNDARY_Y = config.GAME_ZONE_ROBOT_MM[1]  # límite pool | juego (y robot, mm)
-_gx0, _gy0, _gx1, _gy1 = config.GAME_ZONE_ROBOT_MM
-_px0, _py0, _px1, _py1 = config.POOL_ZONE_ROBOT_MM
-GAME_VIEW = (_gx0, _gy0 - config.ZONE_OVERLAP_MM, _gx1, _gy1)
-POOL_VIEW = (_px0, _py0, _px1, _py1 + config.ZONE_OVERLAP_MM)
-
-
-def _robot_y(tile, view, zone) -> float:
-    return geometry.table_to_robot(geometry.zone_px_to_table(tile.center_px, view, zone))[1]
-
-
-
 def _answer(n: int, message: str | None, **fields) -> dict:
     base = {"number": n, "found": False, "tile": None, "side": None, "pick": None,
             "place": None, "aruco_error_mm": None, "message": message}
@@ -75,27 +63,24 @@ def find_pick(frame: np.ndarray, n: int, debug: dict | None = None) -> dict:
         return _answer(n, str(e))
     error = round(view.error_mm, 1)
 
-    # Vistas solapadas; cada ficha va a la zona donde cae su centro
-    game_img = geometry.warp_zone(frame, view, GAME_VIEW)
-    pool_img = geometry.warp_zone(frame, view, POOL_VIEW)
-    game = [t for t in tiles.detect(game_img, tiles.RIGHT)
-            if t.ok and _robot_y(t, view, GAME_VIEW) >= BOUNDARY_Y]
-    pool = [t for t in tiles.detect(pool_img, tiles.DOWN)
-            if t.ok and _robot_y(t, view, POOL_VIEW) < BOUNDARY_Y]
+    game_img = geometry.warp_zone(frame, view, config.GAME_ZONE_ROBOT_MM)
+    pool_img = geometry.warp_zone(frame, view, config.POOL_ZONE_ROBOT_MM)
+    game = [t for t in tiles.detect(game_img, tiles.RIGHT) if t.ok]
+    pool = [t for t in tiles.detect(pool_img, tiles.DOWN) if t.ok]
     if debug is not None:
         debug.update(game_img=game_img, pool_img=pool_img, game=game, pool=pool)
 
     # --- 1. Extremos del juego (o juego vacío) ---
     start = False
     if not game:
-        if tiles.bright_blobs(geometry.warp_zone(frame, view, config.GAME_ZONE_ROBOT_MM)):
+        if tiles.bright_blobs(game_img):
             return _answer(n, "Game row not recognized (tiles touching or out of the zone?)",
                            aruco_error_mm=error)
         start, side = True, "center"
         place_table = np.float64(geometry.robot_to_table(config.GAME_START_ROBOT_MM))
     else:
         def game_center(t):
-            return geometry.zone_px_to_table(t.center_px, view, GAME_VIEW)
+            return geometry.zone_px_to_table(t.center_px, view, config.GAME_ZONE_ROBOT_MM)
 
         left = min(game, key=lambda t: game_center(t)[0])
         right = max(game, key=lambda t: game_center(t)[0])
@@ -124,7 +109,7 @@ def find_pick(frame: np.ndarray, n: int, debug: dict | None = None) -> dict:
     candidates = []
     for tile in pool:
         if n in tile.values:
-            center = geometry.zone_px_to_table(tile.center_px, view, POOL_VIEW)
+            center = geometry.zone_px_to_table(tile.center_px, view, config.POOL_ZONE_ROBOT_MM)
             x, y = geometry.table_to_robot(center)
             candidates.append((math.hypot(x, y), center, tile))
     if candidates and not any(_reachable(c[0]) for c in candidates):
@@ -138,7 +123,7 @@ def find_pick(frame: np.ndarray, n: int, debug: dict | None = None) -> dict:
     # la más cercana con espacio para la pinza (across primero, si no along)
     room = gripper.Clearance(frame, view)
     chosen = None
-    x0, y0, _, _ = geometry.zone_table(POOL_VIEW)
+    x0, y0, _, _ = geometry.zone_table(config.POOL_ZONE_ROBOT_MM)
     k = config.WARP_PX_PER_MM
     for _, center, tile in sorted(candidates, key=lambda c: c[0]):
         # en el plano de la mesa, como la vista de espacio (sin corrección de altura)
@@ -187,7 +172,7 @@ def draw(debug: dict) -> np.ndarray:
 
     game = annotate(debug["game_img"], debug["game"])
     if "place_table" in debug:
-        x0, y0, _, _ = geometry.zone_table(GAME_VIEW)
+        x0, y0, _, _ = geometry.zone_table(config.GAME_ZONE_ROBOT_MM)
         k = config.WARP_PX_PER_MM
         px = (int((debug["place_table"][0] - x0) * k), int((debug["place_table"][1] - y0) * k))
         cv2.drawMarker(game, px, (0, 255, 0), cv2.MARKER_CROSS, 40, 3)

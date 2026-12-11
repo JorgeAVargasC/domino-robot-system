@@ -2,28 +2,24 @@
 """Vista en una ventana redimensionable de ArUco y reconocimiento de fichas.
 
 Desde la raíz del repositorio:
-    tile-vision/.venv/Scripts/python tile-vision/TEST/preview_test.py
+    tile-vision/.venv/Scripts/python tile-vision/preview.py
 
 Usa 1-6 para comprobar un número, TAB para cambiar la vista y ESC para salir.
 """
 import argparse
 import os
-import sys
+import threading
 import time
-from pathlib import Path
 
 os.environ.setdefault("OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS", "0")
 
 import cv2
 import numpy as np
 
-VISION_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(VISION_ROOT))
-
 import config
 import geometry
 import pick
-from node import fresh_frame, open_camera
+from node import open_camera
 
 
 BLUE = (255, 0, 0)
@@ -41,23 +37,6 @@ def _put_text(image: np.ndarray, text: str, origin: tuple[int, int],
                 cv2.LINE_AA)
     cv2.putText(image, text, origin, cv2.FONT_HERSHEY_SIMPLEX, scale, color, 2,
                 cv2.LINE_AA)
-
-
-def _draw_markers(frame: np.ndarray) -> tuple[np.ndarray, list[int], list, np.ndarray | None]:
-    """Dibuja las esquinas detectadas y devuelve los datos para medirlas."""
-    # locate_table usa el mismo detector, pero no expone sus esquinas para dibujarlas.
-    corners, ids, _ = geometry._ARUCO.detectMarkers(frame)
-    visual = frame.copy()
-    if ids is None:
-        return visual, [], [], None
-
-    marker_ids = [int(marker_id) for marker_id in ids.ravel()]
-    cv2.aruco.drawDetectedMarkers(visual, corners, ids, GREEN)
-    for corner, marker_id in zip(corners, marker_ids):
-        polygon = np.rint(corner.reshape(4, 2)).astype(np.int32)
-        x, y = polygon.min(axis=0)
-        _put_text(visual, f"ID {marker_id}", (int(x), max(18, int(y) - 6)), GREEN, 0.55)
-    return visual, marker_ids, corners, ids
 
 
 def _matching_tiles(debug: dict, number: int) -> list:
@@ -353,35 +332,81 @@ def _annotate_live(visual: np.ndarray, number: int, matches: list, marker_ids: l
     return visual
 
 
-def process_frame(frame: np.ndarray, number: int, fps: float = 0.0
-                  ) -> tuple[np.ndarray, dict, dict]:
-    """Ejecuta la detección existente y prepara los datos del dashboard."""
+def analyze(frame: np.ndarray, number: int) -> dict:
+    """Detección completa (lenta): corre en el hilo de análisis, no en el de la ventana."""
     debug: dict = {}
     answer = pick.find_pick(frame, number, debug)
-    visual, marker_ids, corners, _ = _draw_markers(frame)
+    corners, ids, _ = geometry._ARUCO.detectMarkers(frame)
+    marker_ids = [] if ids is None else [int(i) for i in ids.ravel()]
     try:
         table_view = geometry.locate_table(frame)
     except geometry.CalibrationError:
         table_view = None
-
     markers, marker_pairs = _measure_markers(corners, marker_ids, table_view)
-    matches = _matching_tiles(debug, number)
-    live = _annotate_live(visual, number, matches, marker_ids, answer, fps)
-    data = {
-        "table_view": table_view,
-        "markers": markers,
-        "marker_pairs": marker_pairs,
-        "matches": matches,
-        "game_img": debug.get("game_img"),
-        "pool_img": debug.get("pool_img"),
-        "game_tiles": _tile_measurements(
-            debug.get("game", []), config.GAME_ZONE_ROBOT_MM, table_view, "GAME"
-        ),
-        "pool_tiles": _tile_measurements(
-            debug.get("pool", []), config.POOL_ZONE_ROBOT_MM, table_view, "POOL"
-        ),
+    return {
+        "number": number,
+        "answer": answer,
+        "corners": corners,
+        "ids": ids,
+        "marker_ids": marker_ids,
+        "data": {
+            "table_view": table_view,
+            "markers": markers,
+            "marker_pairs": marker_pairs,
+            "matches": _matching_tiles(debug, number),
+            "game_img": debug.get("game_img"),
+            "pool_img": debug.get("pool_img"),
+            "game_tiles": _tile_measurements(
+                debug.get("game", []), config.GAME_ZONE_ROBOT_MM, table_view, "GAME"
+            ),
+            "pool_tiles": _tile_measurements(
+                debug.get("pool", []), config.POOL_ZONE_ROBOT_MM, table_view, "POOL"
+            ),
+        },
     }
-    return live, answer, data
+
+
+def render_live(frame: np.ndarray, result: dict, number: int, fps: float) -> np.ndarray:
+    """Cuadro actual con los ArUco y el estado del último análisis (rápido)."""
+    visual = frame.copy()
+    if result["ids"] is not None:
+        cv2.aruco.drawDetectedMarkers(visual, result["corners"], result["ids"], GREEN)
+        for corner, marker_id in zip(result["corners"], result["marker_ids"]):
+            x, y = np.rint(corner.reshape(4, 2)).astype(np.int32).min(axis=0)
+            _put_text(visual, f"ID {marker_id}", (int(x), max(18, int(y) - 6)), GREEN, 0.55)
+    return _annotate_live(visual, number, result["data"]["matches"], result["marker_ids"],
+                          result["answer"], fps)
+
+
+class Analyzer(threading.Thread):
+    """Analiza el último cuadro en segundo plano; la ventana nunca espera la detección."""
+
+    def __init__(self) -> None:
+        super().__init__(daemon=True)
+        self._lock = threading.Lock()
+        self._new = threading.Event()
+        self._frame: np.ndarray | None = None
+        self._number = 1
+        self.result: dict | None = None
+        self.rate = 0.0  # análisis por segundo
+
+    def submit(self, frame: np.ndarray, number: int) -> None:
+        with self._lock:
+            self._frame, self._number = frame, number
+        self._new.set()
+
+    def run(self) -> None:
+        count, started = 0, time.perf_counter()
+        while True:
+            self._new.wait()
+            self._new.clear()
+            with self._lock:
+                frame, number = self._frame, self._number
+            self.result = analyze(frame, number)
+            count += 1
+            elapsed = time.perf_counter() - started
+            if elapsed >= 1.0:
+                self.rate, count, started = count / elapsed, 0, time.perf_counter()
 
 
 def _fit_image(image: np.ndarray, width: int, height: int) -> np.ndarray:
@@ -438,6 +463,10 @@ def main() -> None:
     args = parser.parse_args()
 
     cap = open_camera(args.cam)
+    # MJPG: a 1920x1080 muchas cámaras USB solo dan ~5 FPS sin comprimir
+    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, config.CAMERA_RESOLUTION[0])
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, config.CAMERA_RESOLUTION[1])
     cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(WINDOW_NAME, 1280, 720)
     print("Press 1-6 to select, TAB to change view, and ESC to exit.", flush=True)
@@ -447,11 +476,13 @@ def main() -> None:
     frame_count = 0
     fps_started = time.perf_counter()
     camera_warning_shown = False
+    analyzer = Analyzer()
+    analyzer.start()
 
     try:
         while True:
-            frame = fresh_frame(cap)
-            if frame is None:
+            ok, frame = cap.read()
+            if not ok:
                 if not camera_warning_shown:
                     print("Camera frame unavailable; waiting for the next frame.", flush=True)
                     camera_warning_shown = True
@@ -471,9 +502,16 @@ def main() -> None:
                 frame_count = 0
                 fps_started = now
 
-            live, _, data = process_frame(frame, selected_number, fps)
-            width, height = _window_size(WINDOW_NAME)
-            display = _compose_display(live, data, width, height, display_mode, selected_number)
+            analyzer.submit(frame, selected_number)
+            result = analyzer.result
+            if result is None:
+                display = _fit_image(frame, *_window_size(WINDOW_NAME))
+            else:
+                live = render_live(frame, result, selected_number, fps)
+                _put_text(live, f"analysis {analyzer.rate:.1f}/s", (live.shape[1] - 260, 56), WHITE)
+                width, height = _window_size(WINDOW_NAME)
+                display = _compose_display(live, result["data"], width, height, display_mode,
+                                           selected_number)
             cv2.imshow(WINDOW_NAME, display)
 
             key = cv2.waitKey(1) & 0xFF

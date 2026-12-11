@@ -21,6 +21,7 @@ Visión de fichas: llega un número N (0-6), se toma una foto de la mesa y se re
 | `gripper.py` | Espacio libre alrededor de cada ficha para los dedos |
 | `pick.py` | `find_pick(frame, n)`; CLI para probar con fotos |
 | `node.py` | Nodo por rosbridge: escucha el número y publica el JSON |
+| `preview.py` | Ventana en vivo: ArUco, fichas leídas y si el número elegido está en el pool |
 
 ## Uso
 
@@ -40,6 +41,12 @@ Con una foto, sin cámara ni ROS (`--debug` guarda las vistas con las lecturas):
 
 ```bash
 tile-vision/.venv/Scripts/python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-10.jpg --number 2 --debug tile-vision/output/debug.png
+```
+
+Vista en vivo de la cámara con lo que se detecta (1-6 elige número, TAB cambia de vista, ESC sale):
+
+```bash
+tile-vision/.venv/Scripts/python tile-vision/preview.py
 ```
 
 Nodo real (rosbridge corre en el contenedor del robot, puerto 9090):

@@ -104,19 +104,48 @@ def locate_table(frame: np.ndarray) -> TableView:
     return TableView(H, cam[:2], float(-cam[2]), error, used)
 
 
+WARP_MAP_STEP = 4  # la proyección se calcula cada 4 px y se interpola: el mapa es suave
+
+
+_MAP_CACHE: dict = {}  # (zona, k) -> (H, mapas): la cámara está fija, H casi no cambia
+
+
 def warp_zone(frame: np.ndarray, view: TableView, zone_robot, k: float | None = None) -> np.ndarray:
     """Vista cenital de una zona: px (u, v) = mesa (x0 + u / k, y0 + v / k)."""
-    x0, y0, x1, y1 = zone_table(zone_robot)
     k = k or config.WARP_PX_PER_MM
+    key = (tuple(zone_robot), k)
+    cached = _MAP_CACHE.get(key)
+    if cached is None or not _same_view(cached[0], view.H, zone_robot):
+        cached = (view.H.copy(), _warp_maps(view, zone_robot, k))
+        _MAP_CACHE[key] = cached
+    maps = cached[1]
+    return cv2.remap(frame, maps[..., 0], maps[..., 1], cv2.INTER_LINEAR)
+
+
+def _same_view(H_old: np.ndarray, H_new: np.ndarray, zone_robot, tol_px: float = 0.3) -> bool:
+    """Las esquinas de la zona caen en los mismos px (± tol_px) con las dos homografías."""
+    x0, y0, x1, y1 = zone_table(zone_robot)
+    corners = np.float64([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]).reshape(-1, 1, 2)
+    old = cv2.perspectiveTransform(corners, np.linalg.inv(H_old))
+    new = cv2.perspectiveTransform(corners, np.linalg.inv(H_new))
+    return float(np.abs(old - new).max()) < tol_px
+
+
+def _warp_maps(view: TableView, zone_robot, k: float) -> np.ndarray:
+    x0, y0, x1, y1 = zone_table(zone_robot)
     w, h = round((x1 - x0) * k), round((y1 - y0) * k)
-    u, v = np.meshgrid(np.arange(w, dtype=np.float64), np.arange(h, dtype=np.float64))
+    step = WARP_MAP_STEP
+    gw, gh = w // step + 2, h // step + 2
+    u, v = np.meshgrid(np.arange(gw, dtype=np.float64) * step, np.arange(gh, dtype=np.float64) * step)
     mm = np.c_[x0 + u.ravel() / k, y0 + v.ravel() / k].reshape(-1, 1, 2)
     und = cv2.perspectiveTransform(mm, np.linalg.inv(view.H)).reshape(-1, 2)
     # px sin distorsión → rayos normalizados → px originales (con distorsión)
     rays = np.c_[und, np.ones(len(und))] @ np.linalg.inv(K).T
     px, _ = cv2.projectPoints(rays, np.zeros(3), np.zeros(3), K, D)
-    maps = px.reshape(h, w, 2).astype(np.float32)
-    return cv2.remap(frame, maps[..., 0], maps[..., 1], cv2.INTER_LINEAR)
+    coarse = px.reshape(gh, gw, 2).astype(np.float32)
+    # interpolación exacta: el px (u, v) cae en (u / step, v / step) de la rejilla gruesa
+    fu, fv = np.meshgrid(np.arange(w, dtype=np.float32) / step, np.arange(h, dtype=np.float32) / step)
+    return cv2.remap(coarse, fu, fv, cv2.INTER_LINEAR)
 
 
 def zone_px_to_table(pt, view: TableView, zone_robot) -> tuple[float, float]:

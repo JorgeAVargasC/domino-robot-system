@@ -36,7 +36,6 @@ DOMINO_THICKNESS_MM = 9.0
 # Zonas en el marco robot (mm): (x_min, y_min, x_max, y_max). Solo se buscan fichas aquí
 POOL_ZONE_ROBOT_MM = (-480.0, 90.0, -30.0, 290.0)     # fichas sueltas, verticales
 GAME_ZONE_ROBOT_MM = (-550.0, 290.0, 100.0, 380.0)  # fila del juego, horizontales (y > 380 toca los papeles ArUco)
-ZONE_OVERLAP_MM = 30.0  # cada vista entra esto en la otra: una ficha que cruza el límite se lee entera
 PLACE_GAP_MM = 10.0              # separación entre la ficha del extremo y la nueva
 # A la derecha de la cámara (x robot más negativo) el robot es menos preciso: desde
 # PLACE_GAP_FROM_X_MM la separación crece PLACE_GAP_GROWTH_MM cada 100 mm.
