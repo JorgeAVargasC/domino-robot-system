@@ -6,7 +6,7 @@
     python tile-vision/node.py                          # rosbridge en localhost
     python tile-vision/node.py --host 10.172.21.50      # rosbridge en otra laptop
     python tile-vision/node.py --cam 1                  # otro índice de cámara
-    python tile-vision/node.py --image tile-vision/assets/lab-2026-12-03.jpg   # sin cámara
+    python tile-vision/node.py --image tile-vision/assets/lab-2026-12-10.jpg   # sin cámara
     python tile-vision/node.py --save tile-vision/output/trials   # guarda cada foto y su respuesta
 """
 import argparse

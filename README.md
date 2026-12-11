@@ -37,7 +37,7 @@ En este orden, con el `.env` de `robot/` configurado ([`robot/README.md`](robot/
 5. **Monitor** (PowerShell): `python monitor/monitor_node.py` y abrir `http://localhost:8080`
 6. **Gestos**: el nodo del otro equipo
 
-Sin robot: `MODE=sim` en `robot/.env`, `tile-vision/node.py --image tile-vision/assets/lab-2026-12-03.jpg` y `controller_node.py --dry-run`. El monitor solo: `monitor_node.py --demo`.
+Sin robot: `MODE=sim` en `robot/.env`, `tile-vision/node.py --image tile-vision/assets/lab-2026-12-10.jpg` y `controller_node.py --dry-run`. El monitor solo: `monitor_node.py --demo`.
 
 ## Entorno de Python (Windows)
 

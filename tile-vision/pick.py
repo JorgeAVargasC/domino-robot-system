@@ -1,11 +1,12 @@
 """find_pick(frame, n): qué ficha del pool agarrar para el número n y dónde dejarla.
 
 Sin cámara ni ROS:
-    python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-03.jpg --number 4 [--debug out.png]
+    python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-10.jpg --number 2 [--debug out.png]
 """
 import argparse
 import json
 import math
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -196,6 +197,7 @@ def main() -> None:
     debug = {} if args.debug else None
     print(json.dumps(find_pick(frame, args.number, debug), indent=2))
     if args.debug and "game_img" in debug:
+        Path(args.debug).parent.mkdir(parents=True, exist_ok=True)
         cv2.imwrite(args.debug, draw(debug))
 
 

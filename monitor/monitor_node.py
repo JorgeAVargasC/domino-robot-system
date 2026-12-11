@@ -217,7 +217,7 @@ class RosBridge:
         self.ros.terminate()
 
 
-# Respuesta real de tile-vision con assets/lab-2026-12-03.jpg y N = 4
+# Respuesta de ejemplo de tile-vision
 SAMPLE_REPORT = {
     "number": 4, "found": True, "tile": [1, 4], "side": "right",
     "pick": {"x": -0.3124, "y": 0.196, "yaw": 1.5057, "grasp": "across", "open_mm": 100.0},

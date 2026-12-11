@@ -31,11 +31,11 @@ python -m venv .venv
 .venv/Scripts/pip install -r tile-vision/requirements.txt
 
 # Con una foto, sin cámara ni ROS (--debug guarda las vistas con las lecturas)
-python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-03.jpg --number 5 --debug tile-vision/output/debug.png
+python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-10.jpg --number 2 --debug tile-vision/output/debug.png
 
 # Nodo real (rosbridge corre en el contenedor del robot, puerto 9090)
 python tile-vision/node.py --save tile-vision/output/trials
-python tile-vision/node.py --host <IP-laptop-robot> --image tile-vision/assets/lab-2026-12-03.jpg   # sin cámara
+python tile-vision/node.py --host <IP-laptop-robot> --image tile-vision/assets/lab-2026-12-10.jpg   # sin cámara
 ```
 
 Probar sin el controlador:
