@@ -18,7 +18,6 @@ STALE_FRAMES = 5                         # cuadros viejos del buffer que se desc
 ARUCO_DICT = "DICT_4X4_50"
 ARUCO_SIZE_MM = 80.0
 MIN_ARUCO_VISIBLE = 2
-MAX_ARUCO_ERROR_MM = 5.0                 # por encima: calibración de lente o ArUco mal
 
 # Centro de cada ArUco en el marco robot (mm): puntas de los dedos sobre cada marcador,
 # leído con robot/moves/where.py y corregido por la inclinación de la herramienta (206, 2026-12-10).

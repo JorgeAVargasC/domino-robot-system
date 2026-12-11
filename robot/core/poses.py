@@ -16,5 +16,3 @@ APPROACH_HEIGHT_M = 0.03   # altura sobre la ficha antes de bajar
 # Corrección constante sobre x, y de visión (m): dedos centrados (--where) menos lo que dio visión
 OFFSET_X_M = -0.008
 OFFSET_Y_M = -0.014
-YAW_OFFSET_RAD = 0.0
-MAX_REACH_M = 0.60  # filtro rápido; el chequeo real es la IK de MoveIt

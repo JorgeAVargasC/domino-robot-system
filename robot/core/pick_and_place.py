@@ -35,7 +35,7 @@ def wrist_angles(pick_yaw: float, place_yaw: float | None,
     Al colocar la muñeca gira lo mismo que debe girar la ficha, por el camino corto.
     La pinza es simétrica: psi + 180° es el mismo agarre (lo elige choose_wrist).
     """
-    psi = pick_yaw + (math.pi / 2 if grasp == "across" else 0.0) + poses.YAW_OFFSET_RAD
+    psi = pick_yaw + (math.pi / 2 if grasp == "across" else 0.0)
     psi = (psi + math.pi / 2) % math.pi - math.pi / 2
     if place_yaw is None:
         return psi, None
@@ -89,10 +89,6 @@ def pick_and_place(robot: Robot, pick: dict, place: dict | None,
     pick = {**pick, "x": pick["x"] + poses.OFFSET_X_M, "y": pick["y"] + poses.OFFSET_Y_M}
     if place is not None:
         place = {**place, "x": place["x"] + poses.OFFSET_X_M, "y": place["y"] + poses.OFFSET_Y_M}
-    for name, target in (("pick", pick), ("place", place)):
-        if target is not None and math.hypot(target["x"], target["y"]) > poses.MAX_REACH_M:
-            status("ERROR", f"Out of reach at {name}: ({target['x']:.3f}, {target['y']:.3f}) m")
-            return False
 
     def gripper_to(width_mm: float):
         return lambda: robot.gripper.move(width_mm) and robot.watch.ensure_running()

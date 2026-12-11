@@ -105,15 +105,6 @@ class Arm(Node):
             position_constraints=[position_constraint],
             orientation_constraints=[orientation_constraint]))
 
-    def can_reach(self, position: tuple[float, float, float],
-                  orientation: tuple[float, float, float, float], link: str = TOOL_LINK,
-                  seed: list[float] | None = None) -> bool:
-        """IK sin colisiones, sin mover."""
-        if not self._ik_client.wait_for_service(timeout_sec=2.0):
-            self.get_logger().warning("compute_ik not available: reachability not checked")
-            return True
-        return self.ik(position, orientation, link, seed) is not None
-
     def ik(self, position: tuple[float, float, float],
            orientation: tuple[float, float, float, float], link: str = TOOL_LINK,
            seed: list[float] | None = None) -> list[float] | None:
@@ -122,6 +113,7 @@ class Arm(Node):
         KDL devuelve la solución más cercana a `seed` que encuentra.
         """
         if not self._ik_client.wait_for_service(timeout_sec=2.0):
+            self.get_logger().warning("compute_ik not available")
             return None
         target = PoseStamped(pose=_pose(position, orientation))
         target.header.frame_id = WORLD_FRAME
