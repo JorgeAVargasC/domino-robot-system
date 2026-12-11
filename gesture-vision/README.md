@@ -33,22 +33,14 @@ Nodo de visión de gestos: lee la mano y publica el número. Aquí está lo que 
 
 ## Conexión
 
-Por rosbridge, sin instalar ROS. Venv propio en esta carpeta, con las dependencias en `gesture-vision/requirements.txt` (al menos `roslibpy`):
+Por rosbridge, sin instalar ROS. En Windows con Git Bash (WSL no ve la cámara). Venv propio en esta carpeta, con las dependencias en `gesture-vision/requirements.txt` (al menos `roslibpy`):
 
 ```bash
-python3 -m venv gesture-vision/.venv
+python -m venv gesture-vision/.venv
 ```
 
 ```bash
-source gesture-vision/.venv/bin/activate
-```
-
-```bash
-pip install -r gesture-vision/requirements.txt
-```
-
-```bash
-deactivate
+gesture-vision/.venv/Scripts/python -m pip install -r gesture-vision/requirements.txt
 ```
 
 ```python

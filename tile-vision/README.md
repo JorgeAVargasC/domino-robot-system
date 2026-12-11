@@ -24,42 +24,34 @@ Visión de fichas: llega un número N (0-6), se toma una foto de la mesa y se re
 
 ## Uso
 
-Desde la raíz del repo.
+Desde la raíz del repo, en Windows con Git Bash (WSL no ve la cámara).
 
 Instalar:
 
 ```bash
-python3 -m venv tile-vision/.venv
+python -m venv tile-vision/.venv
 ```
 
 ```bash
-source tile-vision/.venv/bin/activate
-```
-
-```bash
-pip install -r tile-vision/requirements.txt
-```
-
-```bash
-deactivate
+tile-vision/.venv/Scripts/python -m pip install -r tile-vision/requirements.txt
 ```
 
 Con una foto, sin cámara ni ROS (`--debug` guarda las vistas con las lecturas):
 
 ```bash
-tile-vision/.venv/bin/python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-10.jpg --number 2 --debug tile-vision/output/debug.png
+tile-vision/.venv/Scripts/python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-10.jpg --number 2 --debug tile-vision/output/debug.png
 ```
 
 Nodo real (rosbridge corre en el contenedor del robot, puerto 9090):
 
 ```bash
-tile-vision/.venv/bin/python tile-vision/node.py --save tile-vision/output/trials
+tile-vision/.venv/Scripts/python tile-vision/node.py --save tile-vision/output/trials
 ```
 
 Nodo sin cámara, contra el rosbridge de otra laptop:
 
 ```bash
-tile-vision/.venv/bin/python tile-vision/node.py --host <IP-laptop-robot> --image tile-vision/assets/lab-2026-12-10.jpg
+tile-vision/.venv/Scripts/python tile-vision/node.py --host <IP-laptop-robot> --image tile-vision/assets/lab-2026-12-10.jpg
 ```
 
 Probar sin el controlador: pedir un número y ver la respuesta.

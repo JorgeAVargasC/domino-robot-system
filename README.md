@@ -28,55 +28,40 @@ Los nodos de fuera del contenedor hablan con ROS por rosbridge (roslibpy, puerto
 
 ## Instalación (una vez)
 
-Todo se corre en Linux. En Windows, desde WSL.
+- **`robot/`**: Linux (en Windows, WSL).
+- **Nodos de Python** (`tile-vision/`, `gesture-vision/`, `monitor/`): Windows con Git Bash. WSL no ve las cámaras USB.
 
 1. **Robot**: Docker y el `.env` de `robot/` ([`robot/README.md`](robot/README.md)).
-2. **Venvs de Python**: uno por nodo, dentro de su carpeta, para que las dependencias no choquen (por ejemplo, MediaPipe en `gesture-vision/` con OpenCV en `tile-vision/`). Desde la raíz del repo:
+2. **Venvs de Python** (Git Bash): uno por nodo, dentro de su carpeta, para que las dependencias no choquen (por ejemplo, MediaPipe en `gesture-vision/` con OpenCV en `tile-vision/`). Desde la raíz del repo:
 
    ```bash
-   python3 -m venv tile-vision/.venv
+   python -m venv tile-vision/.venv
    ```
 
    ```bash
-   source tile-vision/.venv/bin/activate
+   tile-vision/.venv/Scripts/python -m pip install -r tile-vision/requirements.txt
    ```
 
    ```bash
-   pip install -r tile-vision/requirements.txt
+   python -m venv monitor/.venv
    ```
 
    ```bash
-   deactivate
-   ```
-
-   ```bash
-   python3 -m venv monitor/.venv
-   ```
-
-   ```bash
-   source monitor/.venv/bin/activate
-   ```
-
-   ```bash
-   pip install -r monitor/requirements.txt
-   ```
-
-   ```bash
-   deactivate
+   monitor/.venv/Scripts/python -m pip install -r monitor/requirements.txt
    ```
 
    `gesture-vision/` sigue el mismo patrón ([`gesture-vision/README.md`](gesture-vision/README.md)). En VS Code, *Python: Select Interpreter* elige el venv del nodo en el que estés trabajando.
 
 ## Arranque
 
-Cada comando en su terminal, desde la raíz del repo, en este orden:
+Cada comando en su terminal, desde la raíz del repo, en este orden. Los de `robot/` en WSL; los de Python en Git Bash:
 
 ```bash
 robot/start.sh
 ```
 
 ```bash
-tile-vision/.venv/bin/python tile-vision/node.py --save tile-vision/output/trials
+tile-vision/.venv/Scripts/python tile-vision/node.py --save tile-vision/output/trials
 ```
 
 ```bash
@@ -84,7 +69,7 @@ robot/run.sh controller_node.py
 ```
 
 ```bash
-monitor/.venv/bin/python monitor/monitor_node.py
+monitor/.venv/Scripts/python monitor/monitor_node.py
 ```
 
 - Robot real: ▶ *Play from beginning* en el pendant cuando el primero diga `You can start planning now!`
@@ -99,7 +84,7 @@ robot/start.sh
 ```
 
 ```bash
-tile-vision/.venv/bin/python tile-vision/node.py --image tile-vision/assets/lab-2026-12-10.jpg
+tile-vision/.venv/Scripts/python tile-vision/node.py --image tile-vision/assets/lab-2026-12-10.jpg
 ```
 
 ```bash
@@ -107,7 +92,7 @@ robot/run.sh controller_node.py --dry-run
 ```
 
 ```bash
-monitor/.venv/bin/python monitor/monitor_node.py
+monitor/.venv/Scripts/python monitor/monitor_node.py
 ```
 
 Solo el monitor, sin nada más: agregar `--demo`.
