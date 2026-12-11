@@ -36,7 +36,7 @@ ARM_JOINTS = (
     "wrist_2_joint",
     "wrist_3_joint",
 )
-SPEED_SCALING = 0.4  # fracción de velocidad y aceleración máximas
+SPEED_SCALING = 0.2  # fracción de velocidad y aceleración máximas (antes 0.4)
 JOINT_TOLERANCE_RAD = 0.001
 POSITION_TOLERANCE_M = 0.002
 ORIENTATION_TOLERANCE_RAD = 0.02
