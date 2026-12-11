@@ -27,15 +27,15 @@ Visión de fichas: llega un número N (0-6), se toma una foto de la mesa y se re
 Desde la raíz del repo, en Windows:
 
 ```bash
-python -m venv .venv
-.venv/Scripts/pip install -r tile-vision/requirements.txt
+python -m venv tile-vision/.venv
+tile-vision/.venv/Scripts/pip install -r tile-vision/requirements.txt
 
 # Con una foto, sin cámara ni ROS (--debug guarda las vistas con las lecturas)
-python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-10.jpg --number 2 --debug tile-vision/output/debug.png
+tile-vision/.venv/Scripts/python tile-vision/pick.py --image tile-vision/assets/lab-2026-12-10.jpg --number 2 --debug tile-vision/output/debug.png
 
 # Nodo real (rosbridge corre en el contenedor del robot, puerto 9090)
-python tile-vision/node.py --save tile-vision/output/trials
-python tile-vision/node.py --host <IP-laptop-robot> --image tile-vision/assets/lab-2026-12-10.jpg   # sin cámara
+tile-vision/.venv/Scripts/python tile-vision/node.py --save tile-vision/output/trials
+tile-vision/.venv/Scripts/python tile-vision/node.py --host <IP-laptop-robot> --image tile-vision/assets/lab-2026-12-10.jpg   # sin cámara
 ```
 
 Probar sin el controlador:

@@ -32,21 +32,26 @@ En este orden, con el `.env` de `robot/` configurado ([`robot/README.md`](robot/
 
 1. **Contenedor** (WSL, terminal 1): `cd robot && ./start.sh`. Esperar `You can start planning now!`
 2. **Teach pendant**: ▶ *Play from beginning* (solo con `MODE=robot`)
-3. **Visión de fichas** (PowerShell): `python tile-vision/node.py --save tile-vision/output/trials`
+3. **Visión de fichas** (PowerShell): `tile-vision/.venv/Scripts/python tile-vision/node.py --save tile-vision/output/trials`
 4. **Controlador** (WSL, terminal 2): `cd robot && ./run.sh controller_node.py`
-5. **Monitor** (PowerShell): `python monitor/monitor_node.py` y abrir `http://localhost:8080`
+5. **Monitor** (PowerShell): `monitor/.venv/Scripts/python monitor/monitor_node.py` y abrir `http://localhost:8080`
 6. **Gestos**: el nodo del otro equipo
 
 Sin robot: `MODE=sim` en `robot/.env`, `tile-vision/node.py --image tile-vision/assets/lab-2026-12-10.jpg` y `controller_node.py --dry-run`. El monitor solo: `monitor_node.py --demo`.
 
 ## Entorno de Python (Windows)
 
-Un venv en la raíz sirve para `tile-vision/` y `monitor/`:
+Un venv por nodo, dentro de su carpeta: cada uno tiene sus dependencias y no chocan (por ejemplo, MediaPipe en `gesture-vision/` con OpenCV en `tile-vision/`). Desde la raíz del repo:
 
 ```bash
-python -m venv .venv
-.venv/Scripts/pip install -r tile-vision/requirements.txt -r monitor/requirements.txt
+python -m venv tile-vision/.venv
+tile-vision/.venv/Scripts/pip install -r tile-vision/requirements.txt
+
+python -m venv monitor/.venv
+monitor/.venv/Scripts/pip install -r monitor/requirements.txt
 ```
+
+`gesture-vision/` sigue el mismo patrón con su propio `requirements.txt`. En VS Code, *Python: Select Interpreter* elige el venv del nodo en el que estés trabajando.
 
 ## Convenciones
 

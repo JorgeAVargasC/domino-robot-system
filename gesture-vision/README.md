@@ -33,7 +33,12 @@ Nodo de visión de gestos. Lo desarrolla el otro equipo; aquí está lo que el r
 
 ## Conexión
 
-Por rosbridge, sin instalar ROS: `pip install roslibpy`.
+Por rosbridge, sin instalar ROS. Venv propio en esta carpeta, con las dependencias en `gesture-vision/requirements.txt` (al menos `roslibpy`):
+
+```bash
+python -m venv gesture-vision/.venv
+gesture-vision/.venv/Scripts/pip install -r gesture-vision/requirements.txt
+```
 
 ```python
 import json
