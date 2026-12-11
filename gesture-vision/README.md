@@ -1,6 +1,6 @@
 # gesture-vision
 
-Nodo de visión de gestos. Lo desarrolla el otro equipo; aquí está lo que el resto del sistema espera de él. Contrato completo en [`contract/topics.md`](../contract/topics.md).
+Nodo de visión de gestos: lee la mano y publica el número. Aquí está lo que el resto del sistema espera de él. Contrato completo en [`contract/topics.md`](../contract/topics.md).
 
 ## Qué publicar
 
@@ -37,7 +37,8 @@ Por rosbridge, sin instalar ROS. Venv propio en esta carpeta, con las dependenci
 
 ```bash
 python -m venv gesture-vision/.venv
-gesture-vision/.venv/Scripts/pip install -r gesture-vision/requirements.txt
+# activar: source gesture-vision/.venv/bin/activate (Linux, Mac, WSL) o gesture-vision\.venv\Scripts\activate (Windows)
+pip install -r gesture-vision/requirements.txt
 ```
 
 ```python

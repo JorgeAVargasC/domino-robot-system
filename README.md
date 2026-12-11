@@ -9,8 +9,8 @@ Proyecto de Robótica + Visión por Computador del MUCSI (Universidad de Deusto,
 | Carpeta | Nodo | Dónde corre |
 |---|---|---|
 | [`robot/`](robot/) | Controlador: único que mueve el brazo | Docker (ROS 2 Jazzy + MoveIt 2) |
-| [`tile-vision/`](tile-vision/) | Visión de fichas: número → pose de recoger y colocar | Windows, venv, cámara de la mesa |
-| [`gesture-vision/`](gesture-vision/) | Visión de gestos: mano → número | Windows, cámara de gestos (otro equipo) |
+| [`tile-vision/`](tile-vision/) | Visión de fichas: número → pose de recoger y colocar | venv, cámara de la mesa |
+| [`gesture-vision/`](gesture-vision/) | Visión de gestos: mano → número | venv, cámara de gestos |
 | [`monitor/`](monitor/) | Página web: estado, avisos y botones 0-6 / STOP | Cualquier PC con Python |
 | [`contract/`](contract/) | Nombres de los topics y formato de los mensajes | Lo importan todos |
 
@@ -28,27 +28,33 @@ Los nodos de fuera del contenedor hablan con ROS por rosbridge (roslibpy, puerto
 
 ## Arranque
 
-En este orden, con el `.env` de `robot/` configurado ([`robot/README.md`](robot/README.md)):
+En este orden, cada uno en su terminal, con el `.env` de `robot/` configurado ([`robot/README.md`](robot/README.md)). Los nodos de Python, con su venv activado ([Entorno de Python](#entorno-de-python)):
 
-1. **Contenedor** (WSL, terminal 1): `cd robot && ./start.sh`. Esperar `You can start planning now!`
+1. **Contenedor**: `cd robot && ./start.sh`. Esperar `You can start planning now!`
 2. **Teach pendant**: ▶ *Play from beginning* (solo con `MODE=robot`)
-3. **Visión de fichas** (PowerShell): `tile-vision/.venv/Scripts/python tile-vision/node.py --save tile-vision/output/trials`
-4. **Controlador** (WSL, terminal 2): `cd robot && ./run.sh controller_node.py`
-5. **Monitor** (PowerShell): `monitor/.venv/Scripts/python monitor/monitor_node.py` y abrir `http://localhost:8080`
-6. **Gestos**: el nodo del otro equipo
+3. **Visión de fichas**: `python tile-vision/node.py --save tile-vision/output/trials`
+4. **Controlador**: `cd robot && ./run.sh controller_node.py`
+5. **Monitor**: `python monitor/monitor_node.py` y abrir `http://localhost:8080`
+6. **Visión de gestos**: ver [`gesture-vision/README.md`](gesture-vision/README.md)
+
+Los scripts de `robot/` (`start.sh`, `run.sh`...) necesitan bash: Linux, Mac o WSL en Windows.
 
 Sin robot: `MODE=sim` en `robot/.env`, `tile-vision/node.py --image tile-vision/assets/lab-2026-12-10.jpg` y `controller_node.py --dry-run`. El monitor solo: `monitor_node.py --demo`.
 
-## Entorno de Python (Windows)
+## Entorno de Python
 
 Un venv por nodo, dentro de su carpeta: cada uno tiene sus dependencias y no chocan (por ejemplo, MediaPipe en `gesture-vision/` con OpenCV en `tile-vision/`). Desde la raíz del repo:
 
 ```bash
 python -m venv tile-vision/.venv
-tile-vision/.venv/Scripts/pip install -r tile-vision/requirements.txt
-
 python -m venv monitor/.venv
-monitor/.venv/Scripts/pip install -r monitor/requirements.txt
+```
+
+Activar un venv: `source <nodo>/.venv/bin/activate` en Linux, Mac o WSL; `<nodo>\.venv\Scripts\activate` en Windows. Con cada uno activado:
+
+```bash
+pip install -r tile-vision/requirements.txt   # en el de tile-vision
+pip install -r monitor/requirements.txt       # en el de monitor
 ```
 
 `gesture-vision/` sigue el mismo patrón con su propio `requirements.txt`. En VS Code, *Python: Select Interpreter* elige el venv del nodo en el que estés trabajando.
