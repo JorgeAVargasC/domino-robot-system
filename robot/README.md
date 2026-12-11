@@ -53,16 +53,58 @@ ipconfig.exe | grep -a 10.172.21
 
 Con `./start.sh` levantado:
 
+Nodo del juego:
+
 ```bash
-./run.sh controller_node.py              # nodo del juego
-./run.sh controller_node.py --dry-run    # sin mover el brazo
-./run.sh moves/go_home.py                # brazo de pie
-./run.sh moves/go_domino_base.py         # herramienta hacia abajo sobre la mesa
-./run.sh moves/open_gripper.py 60        # abrir a 60 mm (sin número: 100)
+./run.sh controller_node.py
+```
+
+Sin mover el brazo:
+
+```bash
+./run.sh controller_node.py --dry-run
+```
+
+Brazo de pie:
+
+```bash
+./run.sh moves/go_home.py
+```
+
+Herramienta hacia abajo sobre la mesa:
+
+```bash
+./run.sh moves/go_domino_base.py
+```
+
+Abrir a 60 mm (sin número: 100):
+
+```bash
+./run.sh moves/open_gripper.py 60
+```
+
+Cerrar la pinza:
+
+```bash
 ./run.sh moves/close_gripper.py
-./run.sh moves/where.py                  # pose de tool0 (para calibrar)
-./run.sh moves/pick_tile.py 4            # un turno a mano: pide el 4 a visión
-./run.sh moves/pick_tile.py 4 --dry-run  # solo imprime las poses
+```
+
+Pose de tool0 (para calibrar):
+
+```bash
+./run.sh moves/where.py
+```
+
+Un turno a mano: pide el 4 a visión:
+
+```bash
+./run.sh moves/pick_tile.py 4
+```
+
+Solo imprime las poses:
+
+```bash
+./run.sh moves/pick_tile.py 4 --dry-run
 ```
 
 El contenedor monta el repo completo en `/repo`, así que el código de `robot/` y `contract/` se edita en Windows y se corre sin reconstruir nada.
@@ -71,7 +113,13 @@ El contenedor monta el repo completo en `/repo`, así que el código de `robot/`
 
   ```bash
   ./ros.sh ros2 topic list
+  ```
+
+  ```bash
   ./ros.sh ros2 topic echo /joint_states
+  ```
+
+  ```bash
   ./ros.sh
   ```
 
@@ -171,6 +219,9 @@ No necesita la red del laboratorio. El robot no se mueve.
 
    ```bash
    ./run.sh moves/go_home.py
+   ```
+
+   ```bash
    ./run.sh controller_node.py
    ```
 

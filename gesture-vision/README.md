@@ -37,9 +37,13 @@ Por rosbridge, sin instalar ROS. Venv propio en esta carpeta, con las dependenci
 
 ```bash
 python -m venv gesture-vision/.venv
-# activar: source gesture-vision/.venv/bin/activate (Linux, Mac, WSL) o gesture-vision\.venv\Scripts\activate (Windows)
-pip install -r gesture-vision/requirements.txt
 ```
+
+```bash
+gesture-vision/.venv/bin/python -m pip install -r gesture-vision/requirements.txt
+```
+
+En Windows, `.venv\Scripts\python` en vez de `.venv/bin/python`.
 
 ```python
 import json
@@ -70,28 +74,32 @@ def not_recognized() -> None:
 
 
 notify("INFO", "Node ready")
-command.publish(roslibpy.Message({"data": "4"}))  # una vez por gesto
+command.publish(roslibpy.Message({"data": "4"}))
 notify("INFO", "Gesture confirmed: 4")
 ```
 
-Si el código vive en este repo, las constantes están en `contract/topics.py`:
+Si el código vive en este repo, las constantes están en `contract/topics.py` (`topics.GESTURE_COMMAND`, `topics.SYSTEM_STATUS`...):
 
 ```python
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from contract import topics  # topics.GESTURE_COMMAND, topics.SYSTEM_STATUS...
+from contract import topics
 ```
 
 ## Probar
 
-En la laptop del robot (con `robot/start.sh` levantado):
+En la laptop del robot, con `robot/start.sh` levantado. Debe salir un mensaje por gesto:
 
 ```bash
-cd robot
-./ros.sh ros2 topic echo /gesture/command      # un mensaje por gesto
-./ros.sh ros2 topic echo /system/status --qos-durability volatile
+robot/ros.sh ros2 topic echo /gesture/command
+```
+
+Los avisos:
+
+```bash
+robot/ros.sh ros2 topic echo /system/status --qos-durability volatile
 ```
 
 O abrir el monitor (`http://IP-laptop-robot:8080`) y mirar el registro.
