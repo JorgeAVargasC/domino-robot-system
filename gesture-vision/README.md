@@ -36,7 +36,7 @@ Nodo de visión de gestos: lee la mano y publica el número. Aquí está lo que 
 Por rosbridge, sin instalar ROS. Venv propio en esta carpeta, con las dependencias en `gesture-vision/requirements.txt` (al menos `roslibpy`):
 
 ```bash
-python -m venv gesture-vision/.venv
+python3 -m venv gesture-vision/.venv
 ```
 
 ```bash

@@ -29,7 +29,7 @@ Desde la raíz del repo.
 Instalar:
 
 ```bash
-python -m venv tile-vision/.venv
+python3 -m venv tile-vision/.venv
 ```
 
 ```bash

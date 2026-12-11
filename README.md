@@ -34,7 +34,7 @@ Todo se corre en Linux. En Windows, desde WSL.
 2. **Venvs de Python**: uno por nodo, dentro de su carpeta, para que las dependencias no choquen (por ejemplo, MediaPipe en `gesture-vision/` con OpenCV en `tile-vision/`). Desde la raíz del repo:
 
    ```bash
-   python -m venv tile-vision/.venv
+   python3 -m venv tile-vision/.venv
    ```
 
    ```bash
@@ -42,7 +42,7 @@ Todo se corre en Linux. En Windows, desde WSL.
    ```
 
    ```bash
-   python -m venv monitor/.venv
+   python3 -m venv monitor/.venv
    ```
 
    ```bash
