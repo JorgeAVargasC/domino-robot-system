@@ -43,8 +43,6 @@ python -m venv gesture-vision/.venv
 gesture-vision/.venv/bin/python -m pip install -r gesture-vision/requirements.txt
 ```
 
-En Windows, `.venv\Scripts\python` en vez de `.venv/bin/python`.
-
 ```python
 import json
 import time

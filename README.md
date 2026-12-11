@@ -28,7 +28,9 @@ Los nodos de fuera del contenedor hablan con ROS por rosbridge (roslibpy, puerto
 
 ## Instalación (una vez)
 
-1. **Robot**: Docker y el `.env` de `robot/` ([`robot/README.md`](robot/README.md)). Los scripts de `robot/` necesitan bash: Linux, Mac o WSL en Windows.
+Todo se corre en Linux. En Windows, desde WSL.
+
+1. **Robot**: Docker y el `.env` de `robot/` ([`robot/README.md`](robot/README.md)).
 2. **Venvs de Python**: uno por nodo, dentro de su carpeta, para que las dependencias no choquen (por ejemplo, MediaPipe en `gesture-vision/` con OpenCV en `tile-vision/`). Desde la raíz del repo:
 
    ```bash
@@ -46,8 +48,6 @@ Los nodos de fuera del contenedor hablan con ROS por rosbridge (roslibpy, puerto
    ```bash
    monitor/.venv/bin/python -m pip install -r monitor/requirements.txt
    ```
-
-   En Windows, `.venv\Scripts\python` en vez de `.venv/bin/python`.
 
    `gesture-vision/` sigue el mismo patrón ([`gesture-vision/README.md`](gesture-vision/README.md)). En VS Code, *Python: Select Interpreter* elige el venv del nodo en el que estés trabajando.
 
@@ -73,7 +73,6 @@ monitor/.venv/bin/python monitor/monitor_node.py
 
 - Robot real: ▶ *Play from beginning* en el pendant cuando el primero diga `You can start planning now!`
 - Monitor: `http://localhost:8080`
-- Windows: `.venv\Scripts\python` en vez de `.venv/bin/python`
 
 ### Sin robot
 

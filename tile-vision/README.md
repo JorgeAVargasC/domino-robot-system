@@ -24,7 +24,7 @@ Visión de fichas: llega un número N (0-6), se toma una foto de la mesa y se re
 
 ## Uso
 
-Desde la raíz del repo. En Windows, `.venv\Scripts\python` en vez de `.venv/bin/python`.
+Desde la raíz del repo.
 
 Instalar:
 
